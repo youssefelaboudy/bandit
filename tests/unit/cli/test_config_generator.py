@@ -46,6 +46,22 @@ class BanditConfigGeneratorLoggerTests(testtools.TestCase):
 
 
 class BanditConfigGeneratorTests(testtools.TestCase):
+    @mock.patch("sys.argv", ["bandit-config-generator", "--out", "profile"])
+    @mock.patch("os.path.exists", return_value=False)
+    def test_write_failure(self, exists):
+        with mock.patch("builtins.open", side_effect=OSError):
+            self.assertEqual(1, config_generator.main())
+
+    @mock.patch(
+        "sys.argv",
+        ["bandit-config-generator", "--out", "profile", "--tests", "B99999"],
+    )
+    @mock.patch("os.path.exists", return_value=False)
+    def test_invalid_id_does_not_create_file(self, exists):
+        with mock.patch("builtins.open", mock.mock_open()) as output:
+            self.assertEqual(1, config_generator.main())
+            output.assert_not_called()
+
     @mock.patch("sys.argv", ["bandit-config-generator"])
     def test_parse_args_no_defaults(self):
         # Without arguments, the generator should just show help and exit

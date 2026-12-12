@@ -2,6 +2,7 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 """Bandit is a tool designed to find common security issues in Python code."""
+
 import argparse
 import importlib
 import logging
@@ -155,47 +156,47 @@ def main():
             sys.exit(2)
 
         try:
-            with open(args.output_file, "w") as f:
-                skips = args.skips.split(",") if args.skips else []
-                tests = args.tests.split(",") if args.tests else []
+            skips = args.skips.split(",") if args.skips else []
+            tests = args.tests.split(",") if args.tests else []
 
-                for skip in skips:
-                    if not extension_loader.MANAGER.check_id(skip):
-                        raise RuntimeError(f"unknown ID in skips: {skip}")
+            for skip in skips:
+                if not extension_loader.MANAGER.check_id(skip):
+                    raise RuntimeError(f"unknown ID in skips: {skip}")
 
-                for test in tests:
-                    if not extension_loader.MANAGER.check_id(test):
-                        raise RuntimeError(f"unknown ID in tests: {test}")
+            for test in tests:
+                if not extension_loader.MANAGER.check_id(test):
+                    raise RuntimeError(f"unknown ID in tests: {test}")
 
-                tpl = "# {0} : {1}"
-                test_list = [
-                    tpl.format(t.plugin._test_id, t.name)
-                    for t in extension_loader.MANAGER.plugins
-                ]
+            tpl = "# {0} : {1}"
+            test_list = [
+                tpl.format(t.plugin._test_id, t.name)
+                for t in extension_loader.MANAGER.plugins
+            ]
 
-                others = [
-                    tpl.format(k, v["name"])
-                    for k, v in (
-                        extension_loader.MANAGER.blacklist_by_id.items()
-                    )
-                ]
-                test_list.extend(others)
-                test_list.sort()
+            others = [
+                tpl.format(k, v["name"])
+                for k, v in (extension_loader.MANAGER.blacklist_by_id.items())
+            ]
+            test_list.extend(others)
+            test_list.sort()
 
-                contents = template.format(
-                    cli=" ".join(sys.argv),
-                    settings=yaml_settings,
-                    test_list="\n".join(test_list),
-                    skip="skips: " + str(skips) if skips else "skips:",
-                    test="tests: " + str(tests) if tests else "tests:",
-                )
+            contents = template.format(
+                cli=" ".join(sys.argv),
+                settings=yaml_settings,
+                test_list="\n".join(test_list),
+                skip="skips: " + str(skips) if skips else "skips:",
+                test="tests: " + str(tests) if tests else "tests:",
+            )
+            with open(args.output_file, "x") as f:
                 f.write(contents)
 
         except OSError:
             LOG.error("Unable to open %s for writing", args.output_file)
+            return 1
 
         except Exception as e:
             LOG.error("Error: %s", e)
+            return 1
 
         else:
             LOG.info("Successfully wrote profile: %s", args.output_file)
