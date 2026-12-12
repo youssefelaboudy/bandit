@@ -2,6 +2,7 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 import os
+import re
 import tempfile
 import textwrap
 import uuid
@@ -35,6 +36,21 @@ class TempFile(fixtures.Fixture):
 
 
 class TestInit(testtools.TestCase):
+    def test_non_mapping_yaml(self):
+        for contents in (
+            "",
+            "# comment",
+            "null",
+            "false",
+            "42",
+            "profiles",
+            "[]",
+        ):
+            source = self.useFixture(TempFile(contents))
+            self.assertRaises(
+                utils.ConfigError, config.BanditConfig, source.name
+            )
+
     def test_settings(self):
         # Can initialize a BanditConfig.
 
@@ -55,7 +71,10 @@ class TestInit(testtools.TestCase):
 
         cfg_file = os.path.join(os.getcwd(), "notafile")
         self.assertRaisesRegex(
-            utils.ConfigError, cfg_file, config.BanditConfig, cfg_file
+            utils.ConfigError,
+            re.escape(cfg_file),
+            config.BanditConfig,
+            cfg_file,
         )
 
     def test_yaml_invalid(self):
@@ -66,7 +85,7 @@ class TestInit(testtools.TestCase):
         invalid_yaml = "- [ something"
         f = self.useFixture(TempFile(invalid_yaml))
         self.assertRaisesRegex(
-            utils.ConfigError, f.name, config.BanditConfig, f.name
+            utils.ConfigError, re.escape(f.name), config.BanditConfig, f.name
         )
 
 
